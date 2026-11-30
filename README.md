@@ -8,12 +8,11 @@
 
 </div>
 
-![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-ready-fed001?style=for-the-badge&logo=githubpages&logoColor=1a1a00)
-![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-stateless_proxy-2d2d2d?style=for-the-badge&logo=cloudflare&logoColor=fed001)
-![Resend](https://img.shields.io/badge/Resend-email_API-fed001?style=for-the-badge&logo=resend&logoColor=1a1a00)
-![Storage](https://img.shields.io/badge/Storage-localStorage-2d2d2d?style=for-the-badge&logo=googlechrome&logoColor=fed001)
+![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-fed001?style=for-the-badge&logo=githubpages&logoColor=1a1a00)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-2d2d2d?style=for-the-badge&logo=cloudflare&logoColor=fed001)
+![Resend](https://img.shields.io/badge/Resend-fed001?style=for-the-badge&logo=resend&logoColor=1a1a00)
+![Storage](https://img.shields.io/badge/Storage-2d2d2d?style=for-the-badge&logo=googlechrome&logoColor=fed001)
 ![License](https://img.shields.io/badge/License-GPL--3.0-fed001?style=for-the-badge&logo=gnu&logoColor=1a1a00)
-![Made with](https://img.shields.io/badge/Made_with-vanilla_JS-2d2d2d?style=for-the-badge&logo=javascript&logoColor=fed001)
 
 ## ⚠️ Security alerts
 
@@ -132,5 +131,5 @@ No analytics, no cookies, no third-party requests. Credentials and send logs sta
 
 ## Connect
 
-[![Resend Dashboard](https://img.shields.io/badge/Resend-Dashboard-fed001?style=for-the-badge&logo=resend&logoColor=1a1a00)](https://resend.com/api-keys)
+[![Resend](https://img.shields.io/badge/Resend-fed001?style=for-the-badge&logo=resend&logoColor=1a1a00)](https://resend.com/api-keys)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-2d2d2d?style=for-the-badge&logo=cloudflare&logoColor=fed001)](https://workers.cloudflare.com/)
