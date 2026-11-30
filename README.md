@@ -4,8 +4,6 @@
 
 **Static email sender for GitHub Pages — bring your own Resend key, no server, no shared credentials.**
 
-[![Repo](https://img.shields.io/badge/GitHub-Thrash--Technologies%2FEmail--Sender-fed001?style=for-the-badge&logo=github&logoColor=1a1a00)](https://github.com/Thrash-Technologies/Email-Sender)
-
 </div>
 
 ![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-fed001?style=for-the-badge&logo=githubpages&logoColor=1a1a00)
