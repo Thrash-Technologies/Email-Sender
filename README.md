@@ -6,7 +6,7 @@
 
 </div>
 
-![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-fed001?style=for-the-badge&logo=githubpages&logoColor=1a1a00)
+![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-fed001?style=for-the-badge&logo=github&logoColor=1a1a00)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-2d2d2d?style=for-the-badge&logo=cloudflare&logoColor=fed001)
 ![Resend](https://img.shields.io/badge/Resend-fed001?style=for-the-badge&logo=resend&logoColor=1a1a00)
 ![Storage](https://img.shields.io/badge/Storage-2d2d2d?style=for-the-badge&logo=googlechrome&logoColor=fed001)
