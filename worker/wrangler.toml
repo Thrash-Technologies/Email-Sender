@@ -1,0 +1,10 @@
+name = "email-sender-proxy"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# Opsional — batasi worker ini cuma untuk origin GitHub Pages kamu.
+# Tanpa ini, siapa pun boleh pakai worker TAPI tetap dengan API key mereka sendiri.
+# Ganti <user> dan <repo>, lalu hapus tanda #.
+#
+# [vars]
+# ALLOWED_ORIGIN = "https://<user>.github.io/<repo>"

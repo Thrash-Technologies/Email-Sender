@@ -1,0 +1,68 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Leak scan: deploy GAGAL kalau pola API key Resend terdeteksi
+      # di file yang akan dipublish.
+      - name: Credential leak scan
+        run: |
+          set -euo pipefail
+          if grep -rnE 're_[a-z0-9]{8,}' index.html style.css app.js worker/index.js; then
+            echo "::error::API key pattern found in published files. Aborting deploy."
+            exit 1
+          fi
+          echo "Leak scan passed: no key pattern found."
+
+      # Whitelist: cuma file site ini yang boleh masuk artifact.
+      # .env, sent-log.json, node_modules, worker/ tidak ikut.
+      - name: Prepare site (whitelist only)
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          cp index.html style.css app.js _site/
+
+      - name: Verify artifact contains no secrets
+        run: |
+          set -euo pipefail
+          ls -la _site
+          test ! -f _site/.env
+          test ! -f _site/sent-log.json
+          test ! -d _site/node_modules
+          test ! -d _site/worker
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

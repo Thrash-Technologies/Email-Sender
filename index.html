@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- style-src-attr: preview email butuh atribut style inline (di dalam iframe sandbox).
+       <style> tetap diblokir — stylesheet wajib file terpisah. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src https: http://localhost:8787 http://127.0.0.1:8787; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <link rel="icon" href="data:,">
+  <title>Email Sender — Slafurry Studios</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">ES</span>
+    <div class="brand-text">
+      <h1>Email Sender</h1>
+      <p>Slafurry Studios · GitHub Pages build</p>
+    </div>
+  </div>
+  <div id="env-status" class="env-status" role="status">Memuat…</div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Navigasi">
+  <button type="button" class="tab active" data-tab="settings" role="tab">Settings</button>
+  <button type="button" class="tab" data-tab="single" role="tab">Single</button>
+  <button type="button" class="tab" data-tab="bulk" role="tab">Bulk</button>
+  <button type="button" class="tab" data-tab="log" role="tab">Log</button>
+</nav>
+
+<main>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="tab-settings" class="panel active" role="tabpanel">
+    <div class="card">
+      <h2>Kredensial</h2>
+      <p class="note note-warning">
+        Key yang kamu isi di sini <strong>tidak pernah</strong> ikut ter-publish ke GitHub Pages.
+        Disimpan di <strong>localStorage / sessionStorage browser ini saja</strong>, dan dikirim
+        langsung ke worker yang kamu tentukan. Tidak ada server lain yang melihatnya.
+      </p>
+
+      <form id="settings-form" autocomplete="off">
+        <div class="field">
+          <label for="env-key">RESEND_API_KEY</label>
+          <div class="key-row">
+            <input type="password" id="env-key" name="env-key" spellcheck="false"
+                   autocomplete="off" placeholder="re_…">
+            <button type="button" id="toggle-key" class="btn btn-ghost">Tampil</button>
+          </div>
+          <p class="hint">Tersimpan: <code id="env-key-masked">(belum ada)</code></p>
+        </div>
+
+        <div class="field">
+          <label for="env-worker">WORKER_URL</label>
+          <input type="url" id="env-worker" name="env-worker" spellcheck="false"
+                 placeholder="https://email-sender-proxy.<subdomain>.workers.dev">
+          <p class="hint">URL Cloudflare Worker yang kamu deploy sendiri. Lihat README.</p>
+        </div>
+
+        <div class="field">
+          <label for="env-from">FROM default</label>
+          <input type="text" id="env-from" name="env-from" spellcheck="false"
+                 placeholder="Slafurry Studios &lt;hello@domain.com&gt;">
+          <p class="hint">Domain pengirim harus sudah terverifikasi di Resend.</p>
+        </div>
+
+        <div class="field field-inline">
+          <input type="checkbox" id="env-remember" checked>
+          <label for="env-remember" class="inline-label">
+            Simpan permanen di browser ini (localStorage). Kalau dicabut, key hilang saat tab ditutup.
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Simpan</button>
+          <button type="button" id="settings-clear" class="btn btn-ghost">Hapus dari browser ini</button>
+          <span id="settings-msg" class="status" role="status"></span>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Test kirim</h2>
+      <form id="test-form" autocomplete="off">
+        <div class="field">
+          <label for="test-to">Kirim test ke</label>
+          <input type="email" id="test-to" name="test-to" placeholder="kamu@domain.com">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Kirim test</button>
+          <span id="test-msg" class="status" role="status"></span>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Keamanan</h2>
+      <ul class="security-list">
+        <li>Repo yang dipublish cuma berisi <code>index.html</code>, <code>style.css</code>, <code>app.js</code>. File <code>.env</code> dan <code>sent-log.json</code> masuk <code>.gitignore</code>.</li>
+        <li>GitHub Actions menolak deploy kalau pola <code>re_…</code> terdeteksi di file yang dipublish (leak scan).</li>
+        <li>Worker bersifat stateless: dia tidak menyimpan API key milik siapa pun. Request tanpa <code>Authorization</code> ditolak 401.</li>
+        <li>Browser kamu = key kamu. Siapa pun yang membuka site ini harus mengisi key mereka sendiri — key kamu tidak ada di kode, bundle, maupun worker.</li>
+        <li>Key lama di <code>.env</code> wajib di-rotate di dashboard Resend kalau pernah ter-push atau ter-share.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ SINGLE ============ -->
+  <section id="tab-single" class="panel" role="tabpanel">
+    <div class="card">
+      <h2>Kirim 1 email</h2>
+      <form id="single-form" autocomplete="off">
+        <div class="grid-2">
+          <div class="field">
+            <label for="single-from">From</label>
+            <input type="text" id="single-from" spellcheck="false"
+                   placeholder="Name &lt;email@domain.com&gt;">
+          </div>
+          <div class="field">
+            <label for="single-to">To (pisahkan dengan koma)</label>
+            <input type="text" id="single-to" spellcheck="false" placeholder="a@x.com, b@y.com">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="single-subject">Subject</label>
+          <input type="text" id="single-subject" placeholder="Re: Hello">
+        </div>
+
+        <div class="field">
+          <label for="single-text">Text (plain)</label>
+          <textarea id="single-text" rows="8" placeholder="Isi email versi text"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="single-html">HTML (opsional)</label>
+          <textarea id="single-html" rows="8" spellcheck="false"
+                    placeholder="&lt;div style=&quot;font-family: Arial&quot;&gt;…&lt;/div&gt;"></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Preview HTML</label>
+            <iframe id="html-preview" class="preview" sandbox=""
+                    title="Preview HTML" srcdoc=""></iframe>
+          </div>
+          <div class="field">
+            <label>Hasil</label>
+            <div id="single-msg" class="status result-box" role="status">Belum ada pengiriman.</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" id="single-send" class="btn btn-primary">Kirim</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ BULK ============ -->
+  <section id="tab-bulk" class="panel" role="tabpanel">
+    <div class="card">
+      <h2>Data recipient</h2>
+      <p class="hint">
+        Tempel CSV / TSV / JSON. Wajib ada kolom <code>email</code>. Kolom lain bebas
+        (contoh: <code>name</code>, <code>role</code>, <code>share</code>).
+      </p>
+      <div class="field">
+        <label for="bulk-data">Data</label>
+        <textarea id="bulk-data" rows="7" spellcheck="false"
+placeholder="name,email,role,share
+Muhamad Rizal,muhmdrizal@outlook.com,Technical Level Designer,6
+Muhammad Kahil,feiniku@gmail.com,2D Artist,7"></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="bulk-parse" class="btn btn-ghost">Parse &amp; preview</button>
+        <span id="bulk-msg" class="status" role="status"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Template email</h2>
+      <p class="hint">Placeholder: <code>{{name}}</code> <code>{{email}}</code> <code>{{role}}</code>
+        <code>{{share}}</code> <code>{{date}}</code> — plus kolom apa pun dari data kamu.</p>
+      <div class="field">
+        <label for="bulk-subject">Subject</label>
+        <input type="text" id="bulk-subject" value="Re: Hello {{name}}">
+      </div>
+      <div class="field">
+        <label for="bulk-text">Text</label>
+        <textarea id="bulk-text" rows="7">Hello {{name}},
+
+Thanks for reaching out to Slafurry Studios!
+
+How can we help you today?
+
+Best regards,
+Muhammad Zaini
+Slafurry Studios</textarea>
+      </div>
+      <div class="field">
+        <label for="bulk-html">HTML (opsional)</label>
+        <textarea id="bulk-html" rows="7" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Kirim massal</h2>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div id="bulk-progress" class="progress-fill"></div></div>
+        <span id="bulk-progress-label" class="progress-label">0 / 0</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="bulk-send" class="btn btn-primary">Kirim semua</button>
+        <button type="button" id="bulk-stop" class="btn btn-ghost" disabled>Berhenti</button>
+      </div>
+
+      <div class="table-scroll">
+        <table id="bulk-table">
+          <thead>
+            <tr><th>#</th><th>Nama</th><th>Email</th><th>Status</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LOG ============ -->
+  <section id="tab-log" class="panel" role="tabpanel">
+    <div class="card">
+      <h2>Riwayat kirim</h2>
+      <p class="hint">Disimpan di <code>localStorage</code> browser ini. Tidak ikut ter-publish.</p>
+      <div class="btn-row">
+        <button type="button" id="log-export" class="btn btn-ghost">Export JSON</button>
+        <button type="button" id="log-clear" class="btn btn-ghost">Hapus log</button>
+        <span id="log-msg" class="status" role="status"></span>
+      </div>
+      <div class="table-scroll">
+        <table id="log-table">
+          <thead>
+            <tr><th>Waktu</th><th>Mode</th><th>Ke</th><th>Subject</th><th>Status</th><th>ID / Error</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="log-empty" class="hint">Belum ada riwayat.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="app-footer">
+  <p>Email Sender · Slafurry Studios. Kredensial disimpan lokal di browser kamu —
+    tidak ada yang dikirim ke server selain worker yang kamu tentukan.</p>
+</footer>
+
+<noscript>
+  <div class="noscript">App ini butuh JavaScript. Aktifkan lalu muat ulang.</div>
+</noscript>
+
+<script src="./app.js"></script>
+</body>
+</html>

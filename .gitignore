@@ -1,0 +1,15 @@
+# Secrets & personal data — never publish
+.env
+sent-log.json
+
+# Dependencies
+node_modules/
+
+# Build / deploy artifacts
+_site/
+dist/
+.wrangler/
+
+# Logs & OS noise
+*.log
+.DS_Store

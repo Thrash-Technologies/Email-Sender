@@ -1,0 +1,16 @@
+{
+  "name": "email-sender",
+  "version": "1.0.0",
+  "description": "Email sender app for slafurry studios",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run dev"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.6",
+    "resend": "^6.32.1"
+  }
+}
