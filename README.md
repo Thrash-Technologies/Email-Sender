@@ -4,62 +4,72 @@
 
 **Static email sender for GitHub Pages — bring your own Resend key, no server, no shared credentials.**
 
+[![Repo](https://img.shields.io/badge/GitHub-Thrash--Technologies%2FEmail--Sender-fed001?style=for-the-badge&logo=github&logoColor=1a1a00)](https://github.com/Thrash-Technologies/Email-Sender)
+
 </div>
 
 ![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-ready-fed001?style=for-the-badge&logo=githubpages&logoColor=1a1a00)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-stateless_proxy-2d2d2d?style=for-the-badge&logo=cloudflare&logoColor=fed001)
 ![Resend](https://img.shields.io/badge/Resend-email_API-fed001?style=for-the-badge&logo=resend&logoColor=1a1a00)
 ![Storage](https://img.shields.io/badge/Storage-localStorage-2d2d2d?style=for-the-badge&logo=googlechrome&logoColor=fed001)
-![License](https://img.shields.io/badge/License-ISC-fed001?style=for-the-badge&logoColor=1a1a00)
+![License](https://img.shields.io/badge/License-GPL--3.0-fed001?style=for-the-badge&logo=gnu&logoColor=1a1a00)
 ![Made with](https://img.shields.io/badge/Made_with-vanilla_JS-2d2d2d?style=for-the-badge&logo=javascript&logoColor=fed001)
+
+## ⚠️ Security alerts
+
+> **Never commit a Resend key.** The deploy workflow greps published files for `re_…` patterns and **fails the build** before anything ships. `.env` and `sent-log.json` are gitignored and blocked from the Pages artifact.
+
+> **Rotate any key that was ever committed, shared, or pasted into a public issue** — do it in the [Resend dashboard](https://resend.com/api-keys). A leaked key cannot be un-leaked, only revoked.
+
+> **Your browser = your key.** Every visitor pastes their own key; it lives in `localStorage` only and never enters the bundle or the worker. The worker is stateless and rejects requests without `Authorization` with 401.
 
 ## Preview
 
 <p align="center">
-  <img src="preview-settings.png" width="48%" alt="Settings — kredensial disimpan di browser">
-  <img src="preview-bulk.png" width="48%" alt="Bulk — kirim massal dengan status per recipient">
+  <img src="preview-settings.png" width="48%" alt="Settings — credentials stored in the browser">
+  <img src="preview-bulk.png" width="48%" alt="Bulk — mass send with per-recipient status">
 </p>
-
-> Settings menyimpan key di localStorage browser; Bulk menampilkan progres dan status per recipient.
 
 ## Features
 
-- **Bring your own key:** every visitor pastes their own Resend API key in Settings — it lives in browser `localStorage` only and never enters the published bundle.
-- **Stateless proxy:** the Cloudflare Worker holds no credentials, hardcodes the Resend endpoint, and rejects requests without an `Authorization` header with 401.
-- **Single + bulk:** one-off sends plus CSV/TSV/JSON recipient lists with `{{placeholder}}` templates and a 400 ms delay between messages.
-- **CI leak scan:** the Pages workflow greps published files for key patterns and fails the build before anything ships.
-- **Local log:** send history stays in `localStorage`, exportable as JSON — `sent-log.json` never leaves your machine.
+- **Bring your own key:** paste your own Resend API key in Settings — browser `localStorage` only, never in the published bundle.
+- **Stateless proxy:** the Cloudflare Worker holds no credentials and hardcodes the Resend endpoint.
+- **Single + bulk:** one-off sends plus CSV/TSV/JSON lists with `{{placeholder}}` templates and a 400 ms delay between messages.
+- **CI leak scan:** the Pages workflow fails the build if a key pattern reaches the artifact.
+- **Local log:** send history stays in `localStorage`, exportable as JSON.
 
-## Installation
+## Quick start
 
 ```bash
-# 1. deploy the proxy — free Cloudflare account required
+# 1. clone
+git clone https://github.com/Thrash-Technologies/Email-Sender.git
+cd Email-Sender
+
+# 2. deploy the proxy — free Cloudflare account required
 cd worker
 npx wrangler@latest login
 npx wrangler@latest deploy            # prints https://email-sender-proxy.<sub>.workers.dev
+cd ..
 
-# 2. optional: lock the proxy to your Pages origin
+# 3. optional: lock the proxy to your Pages origin
 #    edit worker/wrangler.toml → uncomment ALLOWED_ORIGIN, then redeploy
-npx wrangler@latest deploy
 ```
 
-## Usage
-
-```bash
-# 1. push this repo to GitHub
-# 2. repo → Settings → Pages → Source: GitHub Actions
-# 3. push to main — the workflow deploys automatically
-# 4. open https://<user>.github.io/<repo>/ → Settings tab
-# 5. paste key + worker URL + FROM → Simpan → Test kirim
+```text
+1. push to GitHub
+2. repo → Settings → Pages → Source: GitHub Actions
+3. open https://thrash-technologies.github.io/Email-Sender/ → Settings tab
+4. paste key + worker URL + FROM → Save → Send test
 ```
 
+Local development:
+
 ```bash
-# local development
 python3 -m http.server 8000           # site on :8000
 npx wrangler@latest dev               # worker on :8787 (CSP allows localhost)
 ```
 
-## Environment fields
+## Configuration
 
 | Field | Where it lives | Notes |
 |---|---|---|
@@ -75,7 +85,7 @@ npx wrangler@latest dev               # worker on :8787 (CSP allows localhost)
 
 ```json
 {
-  "from": "Slafurry Studios <hello@example.com>",
+  "from": "Your Name <hello@example.com>",
   "to": ["a@example.com"],
   "subject": "Re: Hello",
   "text": "Plain body",
@@ -83,7 +93,7 @@ npx wrangler@latest dev               # worker on :8787 (CSP allows localhost)
 }
 ```
 
-Bulk template placeholders: `{{name}}` `{{email}}` `{{role}}` `{{share}}` `{{date}}` — any column from your pasted data.
+Bulk placeholders: `{{name}}` `{{email}}` `{{role}}` `{{share}}` `{{date}}` — any column from your pasted data.
 
 ## Troubleshooting
 
@@ -99,7 +109,7 @@ Bulk template placeholders: `{{name}}` `{{email}}` `{{role}}` `{{share}}` `{{dat
 ## Project structure
 
 ```
-Email Sender/
+Email-Sender/
 ├── index.html                      # SPA shell + CSP meta tag
 ├── style.css                       # flat palette: #2d2d2d / #fed001
 ├── app.js                          # settings, single, bulk, log — no innerHTML
@@ -109,23 +119,16 @@ Email Sender/
 ├── .github/workflows/
 │   └── deploy-pages.yml            # leak scan → whitelist copy → Pages deploy
 ├── index.js                        # legacy Node script (not published)
-├── .env                            # gitignored — your key lives here only
-└── sent-log.json                   # gitignored — personal data, never publish
+└── LICENSE                         # GPL-3.0
 ```
-
-> The deploy workflow copies only `index.html`, `style.css`, `app.js` into the artifact. `.env`, `sent-log.json`, `node_modules/`, and `worker/` cannot reach GitHub Pages.
-
-> Rotate any Resend key that has ever been committed, shared, or pasted into a public issue.
-
-> Gold `#fed001` carries black text; dark `#2d2d2d` carries white text. No gradients anywhere.
 
 ## License
 
-ISC
+Licensed under the GNU General Public License v3.0 — see [LICENSE](LICENSE).
 
 ## Privacy
 
-No analytics, no cookies, no third-party requests. Credentials and send logs are stored in your browser's `localStorage` and can be wiped from Settings and Log tabs. The only outbound request goes to the worker URL you configured, then to `api.resend.com`.
+No analytics, no cookies, no third-party requests. Credentials and send logs stay in your browser's `localStorage` and can be wiped from Settings and Log tabs. The only outbound request goes to the worker URL you configured, then to `api.resend.com`.
 
 ## Connect
 

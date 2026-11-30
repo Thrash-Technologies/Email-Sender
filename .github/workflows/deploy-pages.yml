@@ -20,8 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Leak scan: deploy GAGAL kalau pola API key Resend terdeteksi
-      # di file yang akan dipublish.
+      # Leak scan: the deploy FAILS if a Resend API key pattern is
+      # detected in the files about to be published.
       - name: Credential leak scan
         run: |
           set -euo pipefail
@@ -31,8 +31,8 @@ jobs:
           fi
           echo "Leak scan passed: no key pattern found."
 
-      # Whitelist: cuma file site ini yang boleh masuk artifact.
-      # .env, sent-log.json, node_modules, worker/ tidak ikut.
+      # Whitelist: only these site files may enter the artifact.
+      # .env, sent-log.json, node_modules, worker/ are excluded.
       - name: Prepare site (whitelist only)
         run: |
           set -euo pipefail

@@ -1,7 +1,7 @@
-/* Email Sender — Slafurry Studios
-   Palette (flat, tanpa gradasi):
-     primary   #2d2d2d  → latar, teks putih di atasnya
-     accent    #fed001  → highlight, tombol utama, teks hitam di atasnya
+/* Email Sender
+   Palette (flat, no gradients):
+     primary   #2d2d2d  → background, white text on top of it
+     accent    #fed001  → highlight, primary buttons, black text on top of it
 */
 
 :root {

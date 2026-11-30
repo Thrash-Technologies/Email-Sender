@@ -4,12 +4,12 @@ import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const FROM = 'Slafurry Studios <hello@slafurrystudios.com>';
+const FROM = 'Email Sender <hello@example.com>';
 const TO = 'gamer@gmail.com';
 
 async function sendReply() {
   try {
-    console.log('Sending reply to Claudex 2.0...');
+    console.log('Sending reply...');
 
     const { data, error } = await resend.emails.send({
       from: FROM,
@@ -18,26 +18,24 @@ async function sendReply() {
 
       text: `Hello!
 
-Thanks for reaching out to Slafurry Studios!
+Thanks for reaching out!
 
 How can we help you today?
 
 Best regards,
-Muhammad Zaini
-Slafurry Studios`,
+Email Sender`,
 
       html: `
         <div style="font-family: Arial, sans-serif; line-height: 1.6;">
           <p>Hello!</p>
 
-          <p>Thanks for reaching out to Slafurry Studios!</p>
+          <p>Thanks for reaching out!</p>
 
           <p>How can we help you today?</p>
 
           <p>
             Best regards,<br>
-            <strong>Muhammad Zaini</strong><br>
-            Slafurry Studios
+            <strong>Email Sender</strong>
           </p>
         </div>
       `,

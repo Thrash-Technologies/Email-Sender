@@ -1,15 +1,15 @@
 'use strict';
 
 /* ============================================================
-   Email Sender — Slafurry Studios
-   Frontend statis untuk GitHub Pages.
+   Email Sender
+   Static frontend for GitHub Pages.
 
-   Aturan keamanan (jangan dilanggar):
-     1. Tidak ada innerHTML untuk konten dinamis — semua via
+   Security rules (do not break them):
+     1. No innerHTML for dynamic content — everything goes through
         textContent / DOM API (anti XSS).
-     2. API key tidak pernah di-console, tidak pernah masuk URL.
-     3. Key hanya hidup di localStorage / sessionStorage browser.
-     4. Tidak ada library pihak ketiga, tidak ada CDN.
+     2. The API key is never logged to the console, never in a URL.
+     3. The key only lives in the browser's localStorage / sessionStorage.
+     4. No third-party libraries, no CDN.
    ============================================================ */
 
 const ENV_KEY = 'emailSender.env';
@@ -53,7 +53,7 @@ function debounce(fn, ms) {
 }
 
 function maskKey(key) {
-  if (!key) return '(belum ada)';
+  if (!key) return '(none)';
   if (key.length <= 10) return '****';
   return key.slice(0, 3) + '****' + key.slice(-4);
 }
@@ -66,8 +66,8 @@ function setStatus(node, kind, text) {
 function friendlyError(err) {
   const msg = err && err.message ? String(err.message) : String(err);
   if (msg.indexOf('NETWORK:') === 0) {
-    return 'Gagal terhubung ke worker. Cek WORKER_URL, pastikan worker sudah di-deploy, ' +
-      'dan ALLOWED_ORIGIN di worker cocok dengan URL Pages ini. (' + msg.slice(8) + ')';
+    return 'Could not reach the worker. Check WORKER_URL, make sure the worker is deployed, ' +
+      'and that its ALLOWED_ORIGIN matches this Pages URL. (' + msg.slice(8) + ')';
   }
   return msg;
 }
@@ -83,7 +83,7 @@ function loadEnv() {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') return parsed;
       }
-    } catch (_) { /* corrupt → coba store lain */ }
+    } catch (_) { /* corrupt → try the other store */ }
   }
   return null;
 }
@@ -101,7 +101,7 @@ function clearEnv() {
 }
 
 function envStoreName(env) {
-  if (!env) return 'tidak tersimpan';
+  if (!env) return 'not stored';
   return env.remember === false ? 'sessionStorage' : 'localStorage';
 }
 
@@ -124,14 +124,14 @@ function pushLog(entry) {
   try { window.localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (_) {}
 }
 
-/* ---------------- kirim ---------------- */
+/* ---------------- send ---------------- */
 
 async function sendEmail(env, payload) {
   if (!env || !env.RESEND_API_KEY) {
-    throw new Error('API key belum diisi — buka tab Settings.');
+    throw new Error('API key not set — open the Settings tab.');
   }
   if (!env.WORKER_URL) {
-    throw new Error('WORKER_URL belum diisi — buka tab Settings.');
+    throw new Error('WORKER_URL not set — open the Settings tab.');
   }
   const base = String(env.WORKER_URL).replace(/\/+$/, '');
 
@@ -146,11 +146,11 @@ async function sendEmail(env, payload) {
       body: JSON.stringify(payload),
     });
   } catch (e) {
-    throw new Error('NETWORK:' + (e && e.message ? e.message : 'fetch gagal'));
+    throw new Error('NETWORK:' + (e && e.message ? e.message : 'fetch failed'));
   }
 
   let body = {};
-  try { body = await res.json(); } catch (_) { /* body bukan JSON */ }
+  try { body = await res.json(); } catch (_) { /* body is not JSON */ }
 
   if (!res.ok) {
     const message = (body && (body.message || body.error)) || ('HTTP ' + res.status);
@@ -184,7 +184,7 @@ function fillSettingsForm() {
   $('#env-worker').value = env && env.WORKER_URL ? env.WORKER_URL : '';
   $('#env-from').value = env && env.FROM ? env.FROM : '';
   $('#env-remember').checked = !env || env.remember !== false;
-  $('#env-key-masked').textContent = env ? maskKey(env.RESEND_API_KEY) : '(belum ada)';
+  $('#env-key-masked').textContent = env ? maskKey(env.RESEND_API_KEY) : '(none)';
 }
 
 function refreshStatusBanner() {
@@ -195,7 +195,7 @@ function refreshStatusBanner() {
 
   const parts = ['Env: ' + envStoreName(env)];
   if (env) parts.push('Key: ' + maskKey(env.RESEND_API_KEY));
-  parts.push(secure ? 'HTTPS ✓' : 'HTTP ⚠ bukan localhost');
+  parts.push(secure ? 'HTTPS ✓' : 'HTTP ⚠ not localhost');
   $('#env-status').textContent = parts.join('  ·  ');
 }
 
@@ -207,10 +207,10 @@ function saveSettings() {
     remember: $('#env-remember').checked,
   };
 
-  if (!env.RESEND_API_KEY) return setStatus($('#settings-msg'), 'err', 'API key wajib diisi.');
-  if (!env.WORKER_URL) return setStatus($('#settings-msg'), 'err', 'WORKER_URL wajib diisi.');
+  if (!env.RESEND_API_KEY) return setStatus($('#settings-msg'), 'err', 'API key is required.');
+  if (!env.WORKER_URL) return setStatus($('#settings-msg'), 'err', 'WORKER_URL is required.');
   if (!/^https?:\/\//i.test(env.WORKER_URL)) {
-    return setStatus($('#settings-msg'), 'err', 'WORKER_URL harus diawali https://');
+    return setStatus($('#settings-msg'), 'err', 'WORKER_URL must start with https://');
   }
 
   state.env = env;
@@ -218,7 +218,7 @@ function saveSettings() {
   fillSettingsForm();
   refreshStatusBanner();
   setStatus($('#settings-msg'), 'ok',
-    'Tersimpan di ' + envStoreName(env) + ' browser ini.');
+    'Saved to ' + envStoreName(env) + ' in this browser.');
 }
 
 function clearSettings() {
@@ -226,7 +226,7 @@ function clearSettings() {
   state.env = null;
   fillSettingsForm();
   refreshStatusBanner();
-  setStatus($('#settings-msg'), 'ok', 'Dihapus dari browser ini.');
+  setStatus($('#settings-msg'), 'ok', 'Cleared from this browser.');
   setStatus($('#test-msg'), '', '');
 }
 
@@ -234,27 +234,27 @@ function toggleKey() {
   const input = $('#env-key');
   const showing = input.type === 'text';
   input.type = showing ? 'password' : 'text';
-  $('#toggle-key').textContent = showing ? 'Tampil' : 'Sembunyi';
+  $('#toggle-key').textContent = showing ? 'Show' : 'Hide';
 }
 
 async function sendTest() {
   const to = $('#test-to').value.trim();
-  if (!to) return setStatus($('#test-msg'), 'err', 'Isi email tujuan test.');
+  if (!to) return setStatus($('#test-msg'), 'err', 'Enter a test recipient email.');
   const env = state.env;
-  if (!env) return setStatus($('#test-msg'), 'err', 'Simpan Settings dulu.');
-  if (!env.FROM) return setStatus($('#test-msg'), 'err', 'Isi FROM default di Settings.');
+  if (!env) return setStatus($('#test-msg'), 'err', 'Save Settings first.');
+  if (!env.FROM) return setStatus($('#test-msg'), 'err', 'Set a default FROM in Settings.');
 
-  setStatus($('#test-msg'), 'pending', 'Mengirim…');
+  setStatus($('#test-msg'), 'pending', 'Sending…');
   try {
     const result = await sendEmail(env, {
       from: env.FROM,
       to: [to],
       subject: 'Test — Email Sender',
-      text: 'Test kirim dari Email Sender (GitHub Pages).\n\n' +
-        'Jika email ini sampai, konfigurasi kamu benar.',
+      text: 'Test send from Email Sender (GitHub Pages).\n\n' +
+        'If you received this email, your configuration is correct.',
     });
     const id = result && result.id ? result.id : '-';
-    setStatus($('#test-msg'), 'ok', 'Terkirim ✓ ID: ' + id);
+    setStatus($('#test-msg'), 'ok', 'Sent ✓ ID: ' + id);
     pushLog({
       at: new Date().toISOString(), mode: 'test', to: to,
       subject: 'Test — Email Sender', status: 'ok', emailId: id, error: '',
@@ -262,7 +262,7 @@ async function sendTest() {
     renderLog();
   } catch (err) {
     const message = friendlyError(err);
-    setStatus($('#test-msg'), 'err', 'Gagal: ' + message);
+    setStatus($('#test-msg'), 'err', 'Failed: ' + message);
     pushLog({
       at: new Date().toISOString(), mode: 'test', to: to,
       subject: 'Test — Email Sender', status: 'err', emailId: '', error: message,
@@ -302,7 +302,7 @@ function wireSingle() {
 
 async function sendSingle() {
   const env = state.env;
-  if (!env) return setStatus($('#single-msg'), 'err', 'Simpan Settings dulu.');
+  if (!env) return setStatus($('#single-msg'), 'err', 'Save Settings first.');
 
   const from = $('#single-from').value.trim() || env.FROM || '';
   const toRaw = $('#single-to').value.trim();
@@ -312,11 +312,11 @@ async function sendSingle() {
 
   const to = toRaw.split(',').map((s) => s.trim()).filter(Boolean);
 
-  if (!from) return setStatus($('#single-msg'), 'err', 'From wajib diisi.');
-  if (!to.length) return setStatus($('#single-msg'), 'err', 'To wajib diisi.');
-  if (!subject) return setStatus($('#single-msg'), 'err', 'Subject wajib diisi.');
+  if (!from) return setStatus($('#single-msg'), 'err', 'From is required.');
+  if (!to.length) return setStatus($('#single-msg'), 'err', 'To is required.');
+  if (!subject) return setStatus($('#single-msg'), 'err', 'Subject is required.');
   if (!text.trim() && !html.trim()) {
-    return setStatus($('#single-msg'), 'err', 'Isi text atau HTML.');
+    return setStatus($('#single-msg'), 'err', 'Enter a text or HTML body.');
   }
 
   const payload = { from: from, to: to, subject: subject, text: text };
@@ -324,12 +324,12 @@ async function sendSingle() {
 
   const btn = $('#single-send');
   btn.disabled = true;
-  setStatus($('#single-msg'), 'pending', 'Mengirim…');
+  setStatus($('#single-msg'), 'pending', 'Sending…');
 
   try {
     const result = await sendEmail(env, payload);
     const id = result && result.id ? result.id : '-';
-    setStatus($('#single-msg'), 'ok', 'Terkirim ✓ ID: ' + id);
+    setStatus($('#single-msg'), 'ok', 'Sent ✓ ID: ' + id);
     pushLog({
       at: new Date().toISOString(), mode: 'single', to: to.join(', '),
       subject: subject, status: 'ok', emailId: id, error: '',
@@ -337,7 +337,7 @@ async function sendSingle() {
     renderLog();
   } catch (err) {
     const message = friendlyError(err);
-    setStatus($('#single-msg'), 'err', 'Gagal: ' + message);
+    setStatus($('#single-msg'), 'err', 'Failed: ' + message);
     pushLog({
       at: new Date().toISOString(), mode: 'single', to: to.join(', '),
       subject: subject, status: 'err', emailId: '', error: message,
@@ -384,24 +384,24 @@ function normalizeRow(obj, index) {
     row[key] = obj[key] == null ? '' : String(obj[key]).trim();
   }
   if (!row.email) {
-    throw new Error('Baris ' + (index + 1) + ': kolom email kosong.');
+    throw new Error('Row ' + (index + 1) + ': email column is empty.');
   }
   return row;
 }
 
 function parseRows(text) {
   const trimmed = String(text).trim();
-  if (!trimmed) throw new Error('Data kosong.');
+  if (!trimmed) throw new Error('No data.');
 
   if (trimmed.charAt(0) === '[') {
     let arr;
     try { arr = JSON.parse(trimmed); }
-    catch (e) { throw new Error('JSON tidak valid: ' + e.message); }
-    if (!Array.isArray(arr)) throw new Error('JSON harus berupa array of object.');
-    if (!arr.length) throw new Error('JSON kosong.');
+    catch (e) { throw new Error('Invalid JSON: ' + e.message); }
+    if (!Array.isArray(arr)) throw new Error('JSON must be an array of objects.');
+    if (!arr.length) throw new Error('Empty JSON array.');
     return arr.map((o, i) => {
       if (!o || typeof o !== 'object' || Array.isArray(o)) {
-        throw new Error('Baris ' + (i + 1) + ': bukan object.');
+        throw new Error('Row ' + (i + 1) + ': not an object.');
       }
       return normalizeRow(o, i);
     });
@@ -421,12 +421,12 @@ function parseRows(text) {
     keys = head;
     dataLines = lines.slice(1);
   } else {
-    // tanpa header → asumsi urutan name,email,role,share
+    // no header → assume the order name,email,role,share
     keys = ['name', 'email', 'role', 'share'];
     dataLines = lines;
   }
 
-  if (!dataLines.length) throw new Error('Tidak ada baris data.');
+  if (!dataLines.length) throw new Error('No data rows.');
 
   return dataLines.map((line, i) => {
     const cells = splitLine(line, delim);
@@ -493,12 +493,12 @@ function parseBulk() {
     state.rows = rows;
     renderBulkTable();
     updateProgress(0, rows.length);
-    setStatus($('#bulk-msg'), 'ok', rows.length + ' baris siap dikirim.');
+    setStatus($('#bulk-msg'), 'ok', rows.length + ' rows ready to send.');
   } catch (err) {
     state.rows = [];
     renderBulkTable();
     updateProgress(0, 0);
-    setStatus($('#bulk-msg'), 'err', 'Parse gagal: ' + err.message);
+    setStatus($('#bulk-msg'), 'err', 'Parse failed: ' + err.message);
   }
 }
 
@@ -506,9 +506,9 @@ async function sendBulk() {
   if (state.sending) return;
 
   const env = state.env;
-  if (!env) return setStatus($('#bulk-msg'), 'err', 'Simpan Settings dulu.');
-  if (!state.rows.length) return setStatus($('#bulk-msg'), 'err', 'Parse data dulu.');
-  if (!env.FROM) return setStatus($('#bulk-msg'), 'err', 'Isi FROM default di Settings.');
+  if (!env) return setStatus($('#bulk-msg'), 'err', 'Save Settings first.');
+  if (!state.rows.length) return setStatus($('#bulk-msg'), 'err', 'Parse the data first.');
+  if (!env.FROM) return setStatus($('#bulk-msg'), 'err', 'Set a default FROM in Settings.');
 
   const subjectTpl = $('#bulk-subject').value;
   const textTpl = $('#bulk-text').value;
@@ -542,7 +542,7 @@ async function sendBulk() {
       const result = await sendEmail(env, payload);
       const id = result && result.id ? result.id : '';
       ok++;
-      setRowStatus(i, 'ok', '✓ ' + (id || 'terkirim'));
+      setRowStatus(i, 'ok', '✓ ' + (id || 'sent'));
       pushLog({
         at: new Date().toISOString(), mode: 'bulk', to: row.email,
         subject: payload.subject, status: 'ok', emailId: id, error: '',
@@ -566,8 +566,8 @@ async function sendBulk() {
   setBulkButtons(false);
   renderLog();
 
-  const summary = 'Selesai: ' + ok + ' sukses, ' + fail + ' gagal' +
-    (state.stop ? ' (dihentikan manual).' : '.');
+  const summary = 'Done: ' + ok + ' succeeded, ' + fail + ' failed' +
+    (state.stop ? ' (stopped manually).' : '.');
   setStatus($('#bulk-msg'), fail ? 'err' : 'ok', summary);
 }
 
@@ -576,7 +576,7 @@ function wireBulk() {
   $('#bulk-send').addEventListener('click', sendBulk);
   $('#bulk-stop').addEventListener('click', () => {
     state.stop = true;
-    setStatus($('#bulk-msg'), 'pending', 'Berhenti setelah email berjalan…');
+    setStatus($('#bulk-msg'), 'pending', 'Stopping after the current email…');
   });
 }
 
@@ -598,7 +598,7 @@ function renderLog() {
     tr.appendChild(el('td', null, entry.to || '—'));
     tr.appendChild(el('td', null, entry.subject || '—'));
 
-    const status = el('td', null, entry.status === 'ok' ? '✓ sukses' : '✗ gagal');
+    const status = el('td', null, entry.status === 'ok' ? '✓ success' : '✗ failed');
     status.className = entry.status === 'ok' ? 'cell-ok' : 'cell-err';
     tr.appendChild(status);
 
@@ -616,13 +616,13 @@ function exportLog() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus($('#log-msg'), 'ok', log.length + ' entri diexport.');
+  setStatus($('#log-msg'), 'ok', log.length + ' entries exported.');
 }
 
 function clearLog() {
   try { window.localStorage.removeItem(LOG_KEY); } catch (_) {}
   renderLog();
-  setStatus($('#log-msg'), 'ok', 'Log dihapus.');
+  setStatus($('#log-msg'), 'ok', 'Log cleared.');
 }
 
 function wireLog() {

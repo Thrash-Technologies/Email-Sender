@@ -1,11 +1,11 @@
 /**
  * Email Sender — Cloudflare Worker (stateless CORS proxy)
  *
- * Model keamanan:
- *   - Worker TIDAK menyimpan API key apa pun (tidak ada env RESEND_API_KEY).
- *   - Client wajib bawa key-nya sendiri lewat header Authorization.
- *   - URL tujuan di-hardcode ke api.resend.com → bukan open proxy.
- *   - Tidak ada logging terhadap header Authorization.
+ * Security model:
+ *   - The worker stores NO API key at all (no RESEND_API_KEY env).
+ *   - Clients must bring their own key via the Authorization header.
+ *   - The destination URL is hardcoded to api.resend.com → not an open proxy.
+ *   - The Authorization header is never logged.
  *
  * Endpoint:
  *   POST /emails
@@ -13,10 +13,10 @@
  *              Content-Type: application/json
  *     body:    { from, to[], subject, text, html? }
  *
- * Env opsional (wrangler.toml):
+ * Optional env (wrangler.toml):
  *   ALLOWED_ORIGIN = "https://<user>.github.io/<repo>"
- *     Kalau diisi, hanya origin tersebut yang boleh memakai worker ini.
- *     Kalau kosong, origin apa pun boleh (tetap butuh API key sendiri).
+ *     When set, only that origin may use this worker.
+ *     When empty, any origin may (still with their own API key).
  */
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
@@ -27,7 +27,7 @@ function originAllowed(request, env) {
   if (!allowed) return true;
 
   const origin = request.headers.get('Origin');
-  // Request non-browser (tanpa Origin) tetap diperiksa key-nya.
+  // Non-browser requests (no Origin) are still key-checked.
   if (!origin) return true;
   return origin === allowed;
 }
@@ -75,11 +75,11 @@ export default {
       return json(request, 403, { message: 'Origin not allowed.' });
     }
 
-    // Kunci isolation: request tanpa key milik pengirim → tolak.
+    // Isolation key: a request with no sender-owned key → reject.
     const auth = request.headers.get('Authorization');
     if (!auth || auth.indexOf('Bearer ') !== 0 || auth.length < 20) {
       return json(request, 401, {
-        message: 'Missing or invalid Authorization. Kirim: Authorization: Bearer <RESEND_API_KEY kamu>.',
+        message: 'Missing or invalid Authorization. Send: Authorization: Bearer <your RESEND_API_KEY>.',
       });
     }
 
@@ -87,11 +87,11 @@ export default {
     try {
       body = await request.text();
     } catch (_) {
-      return json(request, 400, { message: 'Gagal membaca body.' });
+      return json(request, 400, { message: 'Failed to read body.' });
     }
 
     if (body.length > MAX_BODY_BYTES) {
-      return json(request, 413, { message: 'Payload terlalu besar.' });
+      return json(request, 413, { message: 'Payload too large.' });
     }
 
     try {
@@ -107,10 +107,10 @@ export default {
       const text = await upstream.text();
       const headers = corsHeaders(request);
       headers['Content-Type'] = 'application/json; charset=utf-8';
-      // Teruskan status + body Resend apa adanya. Key tidak pernah ikut dikirim balik.
+      // Forward Resend's status + body as-is. The key is never sent back.
       return new Response(text, { status: upstream.status, headers });
     } catch (_) {
-      return json(request, 502, { message: 'Gagal menghubungi api.resend.com.' });
+      return json(request, 502, { message: 'Failed to reach api.resend.com.' });
     }
   },
 };

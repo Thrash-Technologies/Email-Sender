@@ -1,8 +1,8 @@
 {
   "name": "email-sender",
   "version": "1.0.0",
-  "description": "Email sender app for slafurry studios",
-  "license": "ISC",
+  "description": "Open source static email sender for GitHub Pages (bring your own Resend key)",
+  "license": "GPL-3.0-only",
   "author": "",
   "type": "module",
   "main": "index.js",
