@@ -1,20 +1,16 @@
-/* Email Sender
-   Palette (flat, no gradients):
-     primary   #2d2d2d  → background, white text on top of it
-     accent    #fed001  → highlight, primary buttons, black text on top of it
-*/
+/* Email Sender */
 
 :root {
-  --primary: #2d2d2d;
+  --primary: #171717;
   --accent: #fed001;
-  --on-primary: #ffffff;
-  --on-accent: #000000;
+  --on-primary: #f3f0e8;
+  --on-accent: #171717;
 
-  --surface: #242424;
-  --surface-2: #3a3a3a;
-  --field: #1b1b1b;
-  --line: #4a4a4a;
-  --muted: #bfbfbf;
+  --surface: #202020;
+  --surface-2: #262626;
+  --field: #171717;
+  --line: #393939;
+  --muted: #a4a19a;
 
   --ok: #7ed957;
   --err: #ff6b6b;
@@ -28,7 +24,7 @@ body {
   margin: 0;
   background: var(--primary);
   color: var(--on-primary);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "DM Sans", "Inter", "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
   line-height: 1.55;
 }
@@ -44,14 +40,15 @@ code {
 /* ---------- header ---------- */
 
 .app-header {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--surface);
+  color: var(--on-primary);
   padding: 14px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  border-bottom: 2px solid var(--accent);
 }
 
 .brand { display: flex; align-items: center; gap: 12px; }
@@ -62,8 +59,8 @@ code {
   justify-content: center;
   width: 42px;
   height: 42px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 800;
   font-size: 16px;
 }
@@ -204,7 +201,7 @@ input::placeholder, textarea::placeholder { color: #7a7a7a; }
 }
 
 .btn-primary { background: var(--accent); color: var(--on-accent); }
-.btn-primary:hover { background: #ffe14d; }
+.btn-primary:hover { background: #ffe15a; }
 
 .btn-ghost {
   background: transparent;
