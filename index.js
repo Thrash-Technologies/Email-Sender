@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const FROM = 'Email Sender <hello@example.com>';
-const TO = 'gamer@gmail.com';
+const TO = process.env.TO_EMAIL || 'recipient@example.com';
 
 async function sendReply() {
   try {
