@@ -115,7 +115,8 @@ Email-Sender/
 │   └── wrangler.toml               # optional ALLOWED_ORIGIN allowlist
 ├── .github/workflows/
 │   └── deploy-pages.yml            # leak scan → whitelist copy → Pages deploy
-├── index.js                        # legacy Node script (not published)
+├── index.js                        # legacy Node script (not published, reads .env)
+├── .env.example                    # RESEND_API_KEY + TO_EMAIL for that script
 └── LICENSE                         # GPL-3.0
 ```
 
