@@ -1,6 +1,6 @@
 {
   "name": "email-sender",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Open source static email sender for GitHub Pages (bring your own Resend key)",
   "license": "GPL-3.0-only",
   "author": "",
