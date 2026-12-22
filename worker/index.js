@@ -90,7 +90,7 @@ export default {
       return json(request, 400, { message: 'Failed to read body.' });
     }
 
-    if (body.length > MAX_BODY_BYTES) {
+    if (new TextEncoder().encode(body).byteLength > MAX_BODY_BYTES) {
       return json(request, 413, { message: 'Payload too large.' });
     }
 
