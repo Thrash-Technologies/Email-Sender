@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site
-          cp index.html style.css app.js _site/
+          cp index.html style.css app.js favicon.svg icon-192.png icon-512.png manifest.json _site/
 
       - name: Verify artifact contains no secrets
         run: |
