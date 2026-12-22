@@ -209,8 +209,11 @@ function saveSettings() {
 
   if (!env.RESEND_API_KEY) return setStatus($('#settings-msg'), 'err', 'API key is required.');
   if (!env.WORKER_URL) return setStatus($('#settings-msg'), 'err', 'WORKER_URL is required.');
-  if (!/^https?:\/\//i.test(env.WORKER_URL)) {
-    return setStatus($('#settings-msg'), 'err', 'WORKER_URL must start with https://');
+  const isValidWorkerUrl = /^https:\/\/.+/i.test(env.WORKER_URL) ||
+    /^http:\/\/(localhost|127\.0\.0\.1):8787(\/|$)/i.test(env.WORKER_URL);
+  if (!isValidWorkerUrl) {
+    return setStatus($('#settings-msg'), 'err',
+      'WORKER_URL must start with https:// (or http://localhost:8787 / http://127.0.0.1:8787).');
   }
 
   state.env = env;
@@ -513,7 +516,11 @@ async function sendBulk() {
   const subjectTpl = $('#bulk-subject').value;
   const textTpl = $('#bulk-text').value;
   const htmlTpl = $('#bulk-html').value;
+  const hasText = textTpl.trim().length > 0;
   const hasHtml = htmlTpl.trim().length > 0;
+
+  if (!subjectTpl.trim()) return setStatus($('#bulk-msg'), 'err', 'Subject is required.');
+  if (!hasText && !hasHtml) return setStatus($('#bulk-msg'), 'err', 'Enter a text or HTML body.');
 
   state.sending = true;
   state.stop = false;
@@ -534,8 +541,8 @@ async function sendBulk() {
       from: env.FROM,
       to: [row.email],
       subject: fillTemplate(subjectTpl, row),
-      text: fillTemplate(textTpl, row),
     };
+    if (hasText) payload.text = fillTemplate(textTpl, row);
     if (hasHtml) payload.html = fillTemplate(htmlTpl, row);
 
     try {

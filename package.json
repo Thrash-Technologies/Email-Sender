@@ -7,7 +7,7 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "test": "npm run dev"
+    "test": "node --check app.js && node --check index.js && node --check worker/index.js"
   },
   "dependencies": {
     "dotenv": "^18.0.6",
