@@ -14,12 +14,14 @@
 
 const ENV_KEY = 'emailSender.env';
 const LOG_KEY = 'emailSender.log';
-const SEND_DELAY_MS = 400;
+const SEND_DELAY_MS = 600; // Resend allows 2 requests per second by default
+const MAX_RETRIES = 3;     // when Resend answers 429 (too many requests)
 const MAX_LOG = 500;
 
 const state = {
   env: loadEnv(),
   rows: [],
+  sent: new Set(), // indexes of rows already delivered
   sending: false,
   stop: false,
 };
@@ -92,7 +94,12 @@ function saveEnv(env) {
   const target = env.remember === false ? window.sessionStorage : window.localStorage;
   const other = target === window.localStorage ? window.sessionStorage : window.localStorage;
   try { other.removeItem(ENV_KEY); } catch (_) {}
-  target.setItem(ENV_KEY, JSON.stringify(env));
+  try {
+    target.setItem(ENV_KEY, JSON.stringify(env));
+    return true;
+  } catch (_) {
+    return false; // storage blocked or full
+  }
 }
 
 function clearEnv() {
@@ -154,7 +161,9 @@ async function sendEmail(env, payload) {
 
   if (!res.ok) {
     const message = (body && (body.message || body.error)) || ('HTTP ' + res.status);
-    throw new Error(String(message));
+    const error = new Error(String(message));
+    error.status = res.status;
+    throw error;
   }
   return body;
 }
@@ -168,7 +177,10 @@ function wireTabs() {
   const panels = Array.from(document.querySelectorAll('.panel'));
   tabs.forEach((btn) => {
     btn.addEventListener('click', () => {
-      tabs.forEach((b) => b.classList.toggle('active', b === btn));
+      tabs.forEach((b) => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', String(b === btn));
+      });
       panels.forEach((p) => p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab));
     });
   });
@@ -217,9 +229,13 @@ function saveSettings() {
   }
 
   state.env = env;
-  saveEnv(env);
+  const saved = saveEnv(env);
   fillSettingsForm();
   refreshStatusBanner();
+  if (!saved) {
+    return setStatus($('#settings-msg'), 'err',
+      'This browser blocks storage. The settings work until you close or reload this page.');
+  }
   setStatus($('#settings-msg'), 'ok',
     'Saved to ' + envStoreName(env) + ' in this browser.');
 }
@@ -355,45 +371,71 @@ async function sendSingle() {
    BULK — parse
    ============================================================ */
 
-function splitLine(line, delim) {
-  const out = [];
+// Reads the whole text at once, so a quoted cell may contain the delimiter,
+// doubled quotes and line breaks. Blank lines are skipped.
+function parseCsv(text, delim) {
+  const rows = [];
+  let row = [];
   let cur = '';
   let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
+  const endRow = () => {
+    row.push(cur);
+    cur = '';
+    if (row.some((c) => c.trim() !== '')) rows.push(row);
+    row = [];
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
     if (inQuotes) {
-      if (c === '"') {
-        if (line[i + 1] === '"') { cur += '"'; i++; }
-        else inQuotes = false;
-      } else {
-        cur += c;
-      }
-    } else if (c === '"') {
+      if (c !== '"') cur += c;
+      else if (text[i + 1] === '"') { cur += '"'; i++; }
+      else inQuotes = false;
+    } else if (c === '"' && cur.trim() === '') {
+      cur = '';
       inQuotes = true;
     } else if (c === delim) {
-      out.push(cur);
+      row.push(cur);
       cur = '';
+    } else if (c === '\n') {
+      endRow();
     } else {
       cur += c;
     }
   }
-  out.push(cur);
-  return out;
+  if (inQuotes) throw new Error('A quoted cell is never closed (missing ").');
+  endRow();
+  return rows;
+}
+
+// The delimiter that appears most often in the first line, outside quotes.
+function detectDelimiter(text) {
+  const counts = { ',': 0, ';': 0, '\t': 0 };
+  let inQuotes = false;
+  for (const c of text) {
+    if (c === '"') inQuotes = !inQuotes;
+    else if (inQuotes) continue;
+    else if (c === '\n') break;
+    else if (c in counts) counts[c]++;
+  }
+  return Object.keys(counts).reduce((best, d) => (counts[d] > counts[best] ? d : best), ',');
 }
 
 function normalizeRow(obj, index) {
   const row = {};
   for (const key of Object.keys(obj)) {
-    row[key] = obj[key] == null ? '' : String(obj[key]).trim();
+    row[key.trim().toLowerCase()] = obj[key] == null ? '' : String(obj[key]).trim();
   }
   if (!row.email) {
     throw new Error('Row ' + (index + 1) + ': email column is empty.');
+  }
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(row.email)) {
+    throw new Error('Row ' + (index + 1) + ': "' + row.email + '" is not a valid email address.');
   }
   return row;
 }
 
 function parseRows(text) {
-  const trimmed = String(text).trim();
+  const trimmed = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
   if (!trimmed) throw new Error('No data.');
 
   if (trimmed.charAt(0) === '[') {
@@ -410,13 +452,8 @@ function parseRows(text) {
     });
   }
 
-  const firstLine = trimmed.split(/\r?\n/)[0];
-  let delim = ',';
-  if (firstLine.indexOf('\t') !== -1) delim = '\t';
-  else if (firstLine.indexOf(';') !== -1 && firstLine.indexOf(',') === -1) delim = ';';
-
-  const lines = trimmed.split(/\r?\n/).filter((l) => l.trim() !== '');
-  const head = splitLine(lines[0], delim).map((s) => s.trim().toLowerCase());
+  const lines = parseCsv(trimmed, detectDelimiter(trimmed));
+  const head = lines[0].map((s) => s.trim().toLowerCase());
 
   let keys;
   let dataLines;
@@ -431,27 +468,58 @@ function parseRows(text) {
 
   if (!dataLines.length) throw new Error('No data rows.');
 
-  return dataLines.map((line, i) => {
-    const cells = splitLine(line, delim);
+  return dataLines.map((cells, i) => {
     const obj = {};
     keys.forEach((k, idx) => { obj[k] = (cells[idx] || '').trim(); });
     return normalizeRow(obj, i);
   });
 }
 
-function fillTemplate(str, row) {
-  const vars = Object.assign({}, row, {
-    date: new Date().toISOString().slice(0, 10),
+const PLACEHOLDER = /\{\{\s*([^{}]+?)\s*\}\}/g;
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+}
+
+// Values come from pasted data, so they are escaped when the template is HTML.
+// An empty cell becomes an empty string.
+function fillTemplate(str, row, isHtml) {
+  const vars = Object.assign({ date: new Date().toISOString().slice(0, 10) }, row);
+  return String(str).replace(PLACEHOLDER, (match, key) => {
+    const value = vars[key.toLowerCase()];
+    if (value == null) return match;
+    return isHtml ? escapeHtml(String(value)) : String(value);
   });
-  return String(str).replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (match, key) => {
-    const value = vars[key];
-    return value != null && value !== '' ? String(value) : match;
+}
+
+// Placeholders with no matching column: they would reach recipients as "{{...}}".
+function unknownPlaceholders(templates, rows) {
+  const known = new Set(['date']);
+  rows.forEach((row) => Object.keys(row).forEach((key) => known.add(key)));
+  const missing = new Set();
+  templates.forEach((tpl) => {
+    for (const m of tpl.matchAll(PLACEHOLDER)) {
+      if (!known.has(m[1].toLowerCase())) missing.add('{{' + m[1] + '}}');
+    }
   });
+  return Array.from(missing);
 }
 
 /* ============================================================
    BULK — UI
    ============================================================ */
+
+async function sendWithRetry(env, payload, onWait) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await sendEmail(env, payload);
+    } catch (err) {
+      if (err.status !== 429 || attempt > MAX_RETRIES || state.stop) throw err;
+      onWait();
+      await sleep(1000 * attempt);
+    }
+  }
+}
 
 function renderBulkTable() {
   const tbody = $('#bulk-table').querySelector('tbody');
@@ -494,11 +562,13 @@ function parseBulk() {
   try {
     const rows = parseRows($('#bulk-data').value);
     state.rows = rows;
+    state.sent.clear();
     renderBulkTable();
     updateProgress(0, rows.length);
     setStatus($('#bulk-msg'), 'ok', rows.length + ' rows ready to send.');
   } catch (err) {
     state.rows = [];
+    state.sent.clear();
     renderBulkTable();
     updateProgress(0, 0);
     setStatus($('#bulk-msg'), 'err', 'Parse failed: ' + err.message);
@@ -522,18 +592,31 @@ async function sendBulk() {
   if (!subjectTpl.trim()) return setStatus($('#bulk-msg'), 'err', 'Subject is required.');
   if (!hasText && !hasHtml) return setStatus($('#bulk-msg'), 'err', 'Enter a text or HTML body.');
 
+  const missing = unknownPlaceholders([subjectTpl, textTpl, htmlTpl], state.rows);
+  if (missing.length) {
+    return setStatus($('#bulk-msg'), 'err', 'No column in your data for ' + missing.join(', ') + '.');
+  }
+
+  // Sending again only covers rows that failed or were never reached.
+  const queue = state.rows.map((_, i) => i).filter((i) => !state.sent.has(i));
+  if (!queue.length) {
+    return setStatus($('#bulk-msg'), 'ok', 'Every row was already sent. Parse the data again to send it once more.');
+  }
+  if (!window.confirm('Send ' + queue.length + ' email(s) from ' + env.FROM + '?')) return;
+
   state.sending = true;
   state.stop = false;
   setBulkButtons(true);
-  updateProgress(0, state.rows.length);
+  const total = queue.length;
+  updateProgress(0, total);
+  setStatus($('#bulk-msg'), 'pending', 'Sending…');
 
   let ok = 0;
   let fail = 0;
-  const total = state.rows.length;
-
-  for (let i = 0; i < total; i++) {
+  for (let n = 0; n < total; n++) {
     if (state.stop) break;
 
+    const i = queue[n];
     const row = state.rows[i];
     setRowStatus(i, 'sending', '…');
 
@@ -543,12 +626,13 @@ async function sendBulk() {
       subject: fillTemplate(subjectTpl, row),
     };
     if (hasText) payload.text = fillTemplate(textTpl, row);
-    if (hasHtml) payload.html = fillTemplate(htmlTpl, row);
+    if (hasHtml) payload.html = fillTemplate(htmlTpl, row, true);
 
     try {
-      const result = await sendEmail(env, payload);
+      const result = await sendWithRetry(env, payload, () => setRowStatus(i, 'sending', 'Rate limited, retrying…'));
       const id = result && result.id ? result.id : '';
       ok++;
+      state.sent.add(i);
       setRowStatus(i, 'ok', '✓ ' + (id || 'sent'));
       pushLog({
         at: new Date().toISOString(), mode: 'bulk', to: row.email,
@@ -564,23 +648,35 @@ async function sendBulk() {
       });
     }
 
-    updateProgress(i + 1, total);
+    updateProgress(n + 1, total);
+    renderLog();
 
-    if (i < total - 1 && !state.stop) await sleep(SEND_DELAY_MS);
+    if (n < total - 1 && !state.stop) await sleep(SEND_DELAY_MS);
   }
 
   state.sending = false;
   setBulkButtons(false);
-  renderLog();
 
+  const left = total - ok - fail;
   const summary = 'Done: ' + ok + ' succeeded, ' + fail + ' failed' +
-    (state.stop ? ' (stopped manually).' : '.');
+    (left ? ', ' + left + ' not sent (stopped).' : '.');
   setStatus($('#bulk-msg'), fail ? 'err' : 'ok', summary);
 }
 
 function wireBulk() {
   $('#bulk-parse').addEventListener('click', parseBulk);
   $('#bulk-send').addEventListener('click', sendBulk);
+  $('#bulk-data').addEventListener('input', () => {
+    if (!state.rows.length || state.sending) return;
+    state.rows = []; // never send rows that no longer match the text
+    state.sent.clear();
+    renderBulkTable();
+    updateProgress(0, 0);
+    setStatus($('#bulk-msg'), '', 'Data changed. Parse it again.');
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (state.sending) e.preventDefault(); // leaving would cut the bulk send short
+  });
   $('#bulk-stop').addEventListener('click', () => {
     state.stop = true;
     setStatus($('#bulk-msg'), 'pending', 'Stopping after the current email…');
