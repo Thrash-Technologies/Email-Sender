@@ -16,6 +16,7 @@ Open an [issue](https://github.com/Thrash-Technologies/Email-Sender/issues) and 
 | Path | Content |
 |---|---|
 | `index.html`, `style.css`, `app.js` | The published site |
+| `shell.css` | Header and tabs, the same in every Thrash tool: change it in all of them |
 | `worker/` | Cloudflare Worker that forwards requests to Resend |
 | `.github/workflows/deploy-pages.yml` | Leak scan and deployment |
 | `index.js` | Old Node.js script, not published |

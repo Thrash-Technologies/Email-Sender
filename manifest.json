@@ -3,8 +3,8 @@
   "short_name": "Email Sender",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#171717",
-  "theme_color": "#171717",
+  "background_color": "#1b1b1b",
+  "theme_color": "#1b1b1b",
   "description": "Send emails via a Cloudflare Worker. Credentials stay in your browser.",
   "icons": [
     {

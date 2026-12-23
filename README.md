@@ -109,6 +109,7 @@ Bulk placeholders: `{{name}}` `{{email}}` `{{role}}` `{{share}}` `{{date}}` — 
 Email-Sender/
 ├── index.html                      # SPA shell + CSP meta tag
 ├── style.css                       # flat palette: #2d2d2d / #fed001
+├── shell.css                       # header and tabs shared by all Thrash tools
 ├── app.js                          # settings, single, bulk, log — no innerHTML
 ├── worker/
 │   ├── index.js                    # stateless CORS proxy to api.resend.com
