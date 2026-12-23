@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171717">
+  <meta name="theme-color" content="#1b1b1b">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <!-- style-src-attr: the email preview needs inline style attributes (inside the sandboxed iframe).
@@ -14,25 +14,26 @@
   <link rel="manifest" href="manifest.json">
   <title>Email Sender</title>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./shell.css">
 </head>
 <body>
 
-<header class="app-header">
-  <div class="brand">
-    <span class="brand-mark" aria-hidden="true">ES</span>
-    <div class="brand-text">
-      <h1>Email Sender</h1>
-      <p>Open source · GitHub Pages build</p>
+<header class="th-header">
+    <div class="th-brand">
+      <img src="favicon.svg" alt="" width="30" height="30">
+      <div>
+        <h1 class="th-wordmark">Email Sender</h1>
+        <p class="th-tagline">Your own Resend key · Your own worker · No accounts</p>
+      </div>
     </div>
-  </div>
-  <div id="env-status" class="env-status" role="status">Loading…</div>
-</header>
+    <div class="th-actions"><div id="env-status" class="env-status" role="status">Loading…</div><a class="th-back" href="https://thrash-technologies.github.io/Official-Website/" target="_blank" rel="noopener noreferrer" title="Back to the Thrash Technologies official website" data-site-link>← Official Website</a></div>
+  </header>
 
-<nav class="tabs" role="tablist" aria-label="Navigation">
-  <button type="button" class="tab active" data-tab="settings" role="tab" id="tabbtn-settings" aria-controls="tab-settings" aria-selected="true">Settings</button>
-  <button type="button" class="tab" data-tab="single" role="tab" id="tabbtn-single" aria-controls="tab-single" aria-selected="false">Single</button>
-  <button type="button" class="tab" data-tab="bulk" role="tab" id="tabbtn-bulk" aria-controls="tab-bulk" aria-selected="false">Bulk</button>
-  <button type="button" class="tab" data-tab="log" role="tab" id="tabbtn-log" aria-controls="tab-log" aria-selected="false">Log</button>
+<nav class="tabs th-nav" role="tablist" aria-label="Navigation">
+  <button type="button" class="tab th-tab active" data-tab="settings" role="tab" id="tabbtn-settings" aria-controls="tab-settings" aria-selected="true">Settings</button>
+  <button type="button" class="tab th-tab" data-tab="single" role="tab" id="tabbtn-single" aria-controls="tab-single" aria-selected="false">Single</button>
+  <button type="button" class="tab th-tab" data-tab="bulk" role="tab" id="tabbtn-bulk" aria-controls="tab-bulk" aria-selected="false">Bulk</button>
+  <button type="button" class="tab th-tab" data-tab="log" role="tab" id="tabbtn-log" aria-controls="tab-log" aria-selected="false">Log</button>
 </nav>
 
 <main>
@@ -222,7 +223,7 @@ The Email Sender team</textarea>
         <button type="button" id="bulk-stop" class="btn btn-ghost" disabled>Stop</button>
       </div>
 
-      <div class="table-scroll">
+      <div class="tab th-table-scroll">
         <table id="bulk-table">
           <thead>
             <tr><th>#</th><th>Name</th><th>Email</th><th>Status</th></tr>
@@ -243,7 +244,7 @@ The Email Sender team</textarea>
         <button type="button" id="log-clear" class="btn btn-ghost">Clear log</button>
         <span id="log-msg" class="status" role="status"></span>
       </div>
-      <div class="table-scroll">
+      <div class="tab th-table-scroll">
         <table id="log-table">
           <thead>
             <tr><th>Time</th><th>Mode</th><th>To</th><th>Subject</th><th>Status</th><th>ID / Error</th></tr>
