@@ -4,7 +4,7 @@ compatibility_date = "2026-11-30"
 
 # Optional — restrict this worker to your GitHub Pages origin only.
 # Without it, anyone may use the worker BUT still with their own API key.
-# Replace <user> and <repo>, then remove the # markers.
+# Replace <user> (no path after the host), then remove the # markers.
 #
 # [vars]
-# ALLOWED_ORIGIN = "https://<user>.github.io/<repo>"
+# ALLOWED_ORIGIN = "https://<user>.github.io"

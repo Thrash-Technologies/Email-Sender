@@ -14,8 +14,9 @@
  *     body:    { from, to[], subject, text, html? }
  *
  * Optional env (wrangler.toml):
- *   ALLOWED_ORIGIN = "https://<user>.github.io/<repo>"
- *     When set, only that origin may use this worker.
+ *   ALLOWED_ORIGIN = "https://<user>.github.io"
+ *     When set, only that origin may use this worker. A path is ignored,
+ *     because browsers never send one in the Origin header.
  *     When empty, any origin may (still with their own API key).
  */
 
@@ -29,7 +30,11 @@ function originAllowed(request, env) {
   const origin = request.headers.get('Origin');
   // Non-browser requests (no Origin) are still key-checked.
   if (!origin) return true;
-  return origin === allowed;
+  try {
+    return origin === new URL(allowed).origin;
+  } catch (_) {
+    return false; // misconfigured allowlist: fail closed
+  }
 }
 
 function corsHeaders(request) {
@@ -58,7 +63,8 @@ export default {
     // Preflight
     if (request.method === 'OPTIONS') {
       if (!originAllowed(request, env)) {
-        return new Response(null, { status: 403 });
+        // With CORS headers the browser reaches the POST below, whose 403 explains the problem.
+        return new Response(null, { status: 204, headers: corsHeaders(request) });
       }
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }

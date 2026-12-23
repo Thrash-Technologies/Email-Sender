@@ -31,7 +31,7 @@
 
 - **Bring your own key:** paste your own Resend API key in Settings — browser `localStorage` only, never in the published bundle.
 - **Stateless proxy:** the Cloudflare Worker holds no credentials and hardcodes the Resend endpoint.
-- **Single + bulk:** one-off sends plus CSV/TSV/JSON lists with `{{placeholder}}` templates and a 400 ms delay between messages.
+- **Single + bulk:** one-off sends plus CSV/TSV/JSON lists with `{{placeholder}}` templates and a 600 ms delay between messages. Sending again skips rows that already went out.
 - **CI leak scan:** the Pages workflow fails the build if a key pattern reaches the artifact.
 - **Local log:** send history stays in `localStorage`, exportable as JSON.
 
@@ -74,7 +74,7 @@ npx wrangler@latest dev               # worker on :8787 (CSP allows localhost)
 | `WORKER_URL` | Settings → browser storage | Worker origin, no trailing path. |
 | `FROM` | Settings → browser storage | Domain must be verified in Resend. |
 | `remember` | Settings → browser storage | Unchecked → `sessionStorage`, cleared when the tab closes. |
-| `ALLOWED_ORIGIN` | `worker/wrangler.toml` | Optional origin allowlist for the proxy. |
+| `ALLOWED_ORIGIN` | `worker/wrangler.toml` | Optional origin allowlist for the proxy, e.g. `https://<user>.github.io` (host only, no path). |
 
 ## Payload reference
 
@@ -90,7 +90,7 @@ npx wrangler@latest dev               # worker on :8787 (CSP allows localhost)
 }
 ```
 
-Bulk placeholders: `{{name}}` `{{email}}` `{{role}}` `{{share}}` `{{date}}` — any column from your pasted data.
+Bulk placeholders: `{{name}}` `{{email}}` `{{role}}` `{{share}}` `{{date}}` — any column from your pasted data. Values are HTML-escaped in the HTML body, and a placeholder without a matching column stops the send.
 
 ## Troubleshooting
 
@@ -101,7 +101,7 @@ Bulk placeholders: `{{name}}` `{{email}}` `{{role}}` `{{share}}` `{{date}}` — 
 | `403 Origin not allowed` | Worker allowlist does not match Pages URL | Update `ALLOWED_ORIGIN` in `wrangler.toml` |
 | `401 invalid API key` from Resend | Key wrong or revoked | Re-paste key in Settings |
 | `domain is not verified` | FROM domain not confirmed in Resend | Verify domain, or send from `onboarding@resend.dev` |
-| `429` rate limited | Too many sends | Raise the `SEND_DELAY_MS` constant in `app.js` |
+| `429` rate limited | Too many sends | The app retries three times; if it persists, raise the `SEND_DELAY_MS` constant in `app.js` |
 
 ## Project structure
 

@@ -29,16 +29,16 @@
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Navigation">
-  <button type="button" class="tab active" data-tab="settings" role="tab">Settings</button>
-  <button type="button" class="tab" data-tab="single" role="tab">Single</button>
-  <button type="button" class="tab" data-tab="bulk" role="tab">Bulk</button>
-  <button type="button" class="tab" data-tab="log" role="tab">Log</button>
+  <button type="button" class="tab active" data-tab="settings" role="tab" id="tabbtn-settings" aria-controls="tab-settings" aria-selected="true">Settings</button>
+  <button type="button" class="tab" data-tab="single" role="tab" id="tabbtn-single" aria-controls="tab-single" aria-selected="false">Single</button>
+  <button type="button" class="tab" data-tab="bulk" role="tab" id="tabbtn-bulk" aria-controls="tab-bulk" aria-selected="false">Bulk</button>
+  <button type="button" class="tab" data-tab="log" role="tab" id="tabbtn-log" aria-controls="tab-log" aria-selected="false">Log</button>
 </nav>
 
 <main>
 
   <!-- ============ SETTINGS ============ -->
-  <section id="tab-settings" class="panel active" role="tabpanel">
+  <section id="tab-settings" class="panel active" role="tabpanel" aria-labelledby="tabbtn-settings">
     <div class="card">
       <h2>Credentials</h2>
       <p class="note note-warning">
@@ -114,7 +114,7 @@
   </section>
 
   <!-- ============ SINGLE ============ -->
-  <section id="tab-single" class="panel" role="tabpanel">
+  <section id="tab-single" class="panel" role="tabpanel" aria-labelledby="tabbtn-single">
     <div class="card">
       <h2>Send 1 email</h2>
       <form id="single-form" autocomplete="off">
@@ -166,7 +166,7 @@
   </section>
 
   <!-- ============ BULK ============ -->
-  <section id="tab-bulk" class="panel" role="tabpanel">
+  <section id="tab-bulk" class="panel" role="tabpanel" aria-labelledby="tabbtn-bulk">
     <div class="card">
       <h2>Recipient data</h2>
       <p class="hint">
@@ -234,7 +234,7 @@ The Email Sender team</textarea>
   </section>
 
   <!-- ============ LOG ============ -->
-  <section id="tab-log" class="panel" role="tabpanel">
+  <section id="tab-log" class="panel" role="tabpanel" aria-labelledby="tabbtn-log">
     <div class="card">
       <h2>Send history</h2>
       <p class="hint">Stored in this browser's <code>localStorage</code>. Never published.</p>
